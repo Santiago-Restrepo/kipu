@@ -1,0 +1,66 @@
+# Copy to ~/.kipu/accounts.toml and adapt. `refs` are the names transactions and
+# statements use for each account (see `kipu accounts` for refs nobody claims).
+# track_flows = true: every movement is emailed, so balance = last snapshot + flows since.
+# type: savings | checking | fund | cdt | pension_voluntary | severance | brokerage | cash | receivable | credit_card | loan
+
+[[account]]
+id = "lulo"
+entity = "lulo"
+name = "Lulo cuenta"
+type = "savings"
+refs = ["1234", "debit:5678"]
+track_flows = true
+
+[[account]]
+id = "nequi"
+entity = "nequi"
+name = "Nequi"
+type = "savings"
+refs = ["nequi"]
+track_flows = true
+untracked_outflows = true   # QR, cash and Nequi-to-Nequi aren't emailed: each closed month, what entered
+                            # and wasn't seen leaving becomes one estimated "Gastos sin detalle" row
+
+[[account]]
+id = "nu"
+entity = "nu"
+name = "Cuenta Nu"
+type = "savings"
+refs = ["nu", "nu:cuenta"]
+max_age_days = 40
+
+[[account]]
+id = "proteccion-fpv"
+entity = "proteccion"
+name = "Pensión voluntaria"
+type = "pension_voluntary"
+refs = ["proteccion:fpv"]
+
+[[account]]
+id = "hapi"
+entity = "hapi"
+name = "Hapi"
+type = "brokerage"
+currency = "USD"
+max_age_days = 7
+
+# Money someone owes you. Transfers with these names move this balance instead of counting as
+# income or spending. Anchor it once: `kipu balance set prestamo-ana 5000000`.
+[[account]]
+id = "prestamo-ana"
+entity = "personal"
+name = "Préstamo a Ana"
+type = "receivable"
+counterparty = ["ANA PEREZ"]   # as banks write the name; accents and case are ignored
+flows = "both"                 # "both": lending more raises it; "in": only repayments count
+max_age_days = 365
+
+# A transfer to yourself that is really a cash payment (e.g. rent withdrawn from Nequi).
+# Own transfers in this range count as spending unless they visibly land in another account
+# you track (other than `via`).
+[[cash_expense]]
+name = "Arriendo (efectivo)"
+category = "Vivienda"
+min = 1800000
+max = 2100000
+via = "nequi"

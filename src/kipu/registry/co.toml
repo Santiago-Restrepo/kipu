@@ -1,0 +1,74 @@
+# Colombian financial entities and the addresses they send transactional mail from.
+#
+# aliases: how the entity appears as a counterparty in other banks' emails.
+# senders: exact addresses `kipu sync` downloads. Keep promotional senders out.
+# domains: used by `kipu discover` to group and flag everything an entity sends,
+#          so new transactional senders can be spotted and promoted to `senders`.
+
+[lulo]
+name = "Lulo Bank"
+aliases = ["Lulo Bank", "LuloBank"]
+kind = "bank"
+senders = ["notificaciones@lulobank.com"]
+domains = ["lulobank.com"]
+
+[nu]
+name = "Nu Colombia"
+aliases = ["Nu Bank", "Nubank", "Nu Colombia", "Cuenta Nu", "CDT Nu"]
+kind = "bank"
+senders = ["nu@nu.com.co"]
+domains = ["nu.com.co", "soynu.com.co"]
+
+[nequi]
+name = "Nequi"
+aliases = ["Nequi"]
+kind = "bank"
+senders = ["notificaciones@nequi.com.co", "somos@nequi.com.co"]
+domains = ["nequi.com.co"]
+
+[bancolombia]
+name = "Bancolombia"
+aliases = ["Bancolombia"]
+kind = "bank"
+senders = [
+    "alertasynotificaciones@an.notificacionesbancolombia.com",
+    "alertasynotificaciones@ayn.notificacionesbancolombia.com",
+    "alertasynotificaciones@notificacionesbancolombia.com",
+    "alertasynotificaciones@bancolombia.com.co",
+    "extractosbancolombia@extractos.documentosbancolombia.com",
+]
+domains = [
+    "bancolombia.com.co", "bancolombia.com", "notificacionesbancolombia.com",
+    "documentosbancolombia.com", "correobancolombia.com", "tarjetasbancolombia.com",
+    "infobancolombia.com", "grupobancolombia.com.co", "mailgrupobancolombia.com.co",
+    "solicitudesgrupobancolombia.com.co",
+]
+
+[lulox]
+name = "Lulo X"
+aliases = ["LuloX", "Lulo X"]
+kind = "broker"
+senders = ["notificacionescliente@lulox.co"]
+domains = ["lulox.co"]
+
+[proteccion]
+name = "Protección"
+aliases = ["Fondo de Pensiones Proteccion", "Proteccion"]
+kind = "pension"
+senders = ["afp_proteccion@proteccion.com"]
+domains = ["proteccion.com", "proteccion.com.co"]
+
+[hapi]
+name = "Hapi"
+# Hapi deposits are PSE payments to its payment processors.
+aliases = ["Hapi", "Koywe", "Powwi", "PAGOS GDE", "Mono Colombia", "Ono Colombia"]
+kind = "broker"
+senders = ["no-reply@hapi.trade"]
+domains = ["hapi.trade"]
+
+[pse]
+name = "PSE (ACH Colombia)"
+aliases = []
+kind = "payments"
+senders = ["serviciopse@achcolombia.com.co"]
+domains = ["achcolombia.com.co"]

@@ -1,0 +1,314 @@
+# Category taxonomy and default rules for Colombia.
+#
+# A rule matches when the counterparty, normalized (no accents, upper case), contains
+# `pattern` at a word start. Optional filters: direction ("in"/"out") and kind.
+# Your own rules (kipu rule add / Claude's add_category_rule) always win over these.
+
+[taxonomy]
+out = [
+    "Mercado", "Restaurantes y cafés", "Domicilios", "Transporte", "Vivienda", "Servicios públicos",
+    "Telecomunicaciones", "Suscripciones", "Compras", "Ropa", "Hogar", "Salud", "Cuidado personal",
+    "Educación", "Viajes", "Entretenimiento", "Deporte", "Mascotas", "Regalos", "Impuestos",
+    "Comisiones bancarias", "Efectivo", "Familia", "Amigos", "Pareja", "Préstamos", "Gastos sin detalle", "Otros",
+]
+in = ["Salario", "Ingresos extra", "Reembolsos", "Rendimientos", "Familia", "Préstamos", "Otros ingresos"]
+
+# By kind (no pattern).
+[[rule]]
+kind = "payroll"
+category = "Salario"
+[[rule]]
+kind = "interest"
+category = "Rendimientos"
+[[rule]]
+kind = "cash_withdrawal"
+category = "Efectivo"
+
+# Groceries
+[[rule]]
+pattern = "D1"
+category = "Mercado"
+[[rule]]
+pattern = "TIENDAS D1"
+category = "Mercado"
+[[rule]]
+pattern = "EXITO"
+category = "Mercado"
+[[rule]]
+pattern = "CARULLA"
+category = "Mercado"
+[[rule]]
+pattern = "OLIMPICA"
+category = "Mercado"
+[[rule]]
+pattern = "JUMBO"
+category = "Mercado"
+[[rule]]
+pattern = "ARA"
+category = "Mercado"
+direction = "out"
+kind = "purchase"
+[[rule]]
+pattern = "EURO SUPERMERCA"
+category = "Mercado"
+[[rule]]
+pattern = "FRUVER"
+category = "Mercado"
+[[rule]]
+pattern = "OXXO"
+category = "Mercado"
+[[rule]]
+pattern = "DOLLARCITY"
+category = "Compras"
+
+# Delivery
+[[rule]]
+pattern = "RAPPI"
+category = "Domicilios"
+[[rule]]
+pattern = "DIDI FOOD"
+category = "Domicilios"
+[[rule]]
+pattern = "IFOOD"
+category = "Domicilios"
+
+# Transport
+[[rule]]
+pattern = "UBER"
+category = "Transporte"
+[[rule]]
+pattern = "UBERRIDES"
+category = "Transporte"
+[[rule]]
+pattern = "DIDI"
+category = "Transporte"
+[[rule]]
+pattern = "CABIFY"
+category = "Transporte"
+[[rule]]
+pattern = "INDRIVE"
+category = "Transporte"
+[[rule]]
+pattern = "CIVICA"
+category = "Transporte"
+[[rule]]
+pattern = "TEMBICI"
+category = "Transporte"
+[[rule]]
+pattern = "WHOOSH"
+category = "Transporte"
+[[rule]]
+pattern = "EDS"
+category = "Transporte"
+[[rule]]
+pattern = "TERPEL"
+category = "Transporte"
+[[rule]]
+pattern = "PRIMAX"
+category = "Transporte"
+[[rule]]
+pattern = "GOPASS"
+category = "Transporte"
+[[rule]]
+pattern = "PARKING"
+category = "Transporte"
+
+# Utilities and telecom
+[[rule]]
+pattern = "EPM"
+category = "Servicios públicos"
+[[rule]]
+pattern = "EMPRESAS PUBLICAS"
+category = "Servicios públicos"
+[[rule]]
+pattern = "UNE"
+category = "Telecomunicaciones"
+[[rule]]
+pattern = "UNE EPM"
+category = "Telecomunicaciones"
+[[rule]]
+pattern = "EPM TELECOMUNICACIONES"
+category = "Telecomunicaciones"
+[[rule]]
+pattern = "TIGO"
+category = "Telecomunicaciones"
+[[rule]]
+pattern = "CLARO"
+category = "Telecomunicaciones"
+[[rule]]
+pattern = "MOVISTAR"
+category = "Telecomunicaciones"
+[[rule]]
+pattern = "WOM"
+category = "Telecomunicaciones"
+
+# Subscriptions
+[[rule]]
+pattern = "NETFLIX"
+category = "Suscripciones"
+[[rule]]
+pattern = "SPOTIFY"
+category = "Suscripciones"
+[[rule]]
+pattern = "DISNEY"
+category = "Suscripciones"
+[[rule]]
+pattern = "HBO"
+category = "Suscripciones"
+[[rule]]
+pattern = "YOUTUBE"
+category = "Suscripciones"
+[[rule]]
+pattern = "GOOGLE"
+category = "Suscripciones"
+[[rule]]
+pattern = "APPLE COM"
+category = "Suscripciones"
+[[rule]]
+pattern = "OPENAI"
+category = "Suscripciones"
+[[rule]]
+pattern = "ANTHROPIC"
+category = "Suscripciones"
+[[rule]]
+pattern = "CLAUDE AI"
+category = "Suscripciones"
+
+# Shopping
+[[rule]]
+pattern = "AMAZON"
+category = "Compras"
+[[rule]]
+pattern = "MERCADO LIBRE"
+category = "Compras"
+[[rule]]
+pattern = "MERCADOLIBRE"
+category = "Compras"
+[[rule]]
+pattern = "FALABELLA"
+category = "Compras"
+[[rule]]
+pattern = "IKEA"
+category = "Hogar"
+[[rule]]
+pattern = "HOMECENTER"
+category = "Hogar"
+[[rule]]
+pattern = "PANAMERICANA"
+category = "Compras"
+[[rule]]
+pattern = "BUSCALIBRE"
+category = "Compras"
+[[rule]]
+pattern = "HYM"
+category = "Ropa"
+[[rule]]
+pattern = "ZARA"
+category = "Ropa"
+[[rule]]
+pattern = "ADIDAS"
+category = "Ropa"
+[[rule]]
+pattern = "NIKE"
+category = "Ropa"
+[[rule]]
+pattern = "KOAJ"
+category = "Ropa"
+
+# Health and personal care
+[[rule]]
+pattern = "CRUZ VERDE"
+category = "Salud"
+[[rule]]
+pattern = "DROG"
+category = "Salud"
+[[rule]]
+pattern = "DROGUERIA"
+category = "Salud"
+[[rule]]
+pattern = "FARMATODO"
+category = "Salud"
+[[rule]]
+pattern = "PASTEUR"
+category = "Salud"
+[[rule]]
+pattern = "IPS"
+category = "Salud"
+
+# Food out
+[[rule]]
+pattern = "CREPES"
+category = "Restaurantes y cafés"
+[[rule]]
+pattern = "JUAN VALDEZ"
+category = "Restaurantes y cafés"
+[[rule]]
+pattern = "TOSTAO"
+category = "Restaurantes y cafés"
+[[rule]]
+pattern = "STARBUCKS"
+category = "Restaurantes y cafés"
+[[rule]]
+pattern = "EL CORRAL"
+category = "Restaurantes y cafés"
+[[rule]]
+pattern = "HAMBURGUESAS"
+category = "Restaurantes y cafés"
+[[rule]]
+pattern = "PIZZA"
+category = "Restaurantes y cafés"
+[[rule]]
+pattern = "RESTAURANTE"
+category = "Restaurantes y cafés"
+[[rule]]
+pattern = "CAFE"
+category = "Restaurantes y cafés"
+[[rule]]
+pattern = "CAFETERIA"
+category = "Restaurantes y cafés"
+[[rule]]
+pattern = "SANDWICH"
+category = "Restaurantes y cafés"
+[[rule]]
+pattern = "SUBMARINO"
+category = "Restaurantes y cafés"
+
+# Entertainment and travel
+[[rule]]
+pattern = "CINE COLOMBIA"
+category = "Entretenimiento"
+[[rule]]
+pattern = "CINEMARK"
+category = "Entretenimiento"
+[[rule]]
+pattern = "PROCINAL"
+category = "Entretenimiento"
+[[rule]]
+pattern = "TUBOLETA"
+category = "Entretenimiento"
+[[rule]]
+pattern = "JETSMART"
+category = "Viajes"
+[[rule]]
+pattern = "AVIANCA"
+category = "Viajes"
+[[rule]]
+pattern = "LATAM"
+category = "Viajes"
+[[rule]]
+pattern = "WINGO"
+category = "Viajes"
+[[rule]]
+pattern = "AIRBNB"
+category = "Viajes"
+[[rule]]
+pattern = "BOOKING"
+category = "Viajes"
+[[rule]]
+pattern = "DESPEGAR"
+category = "Viajes"
+
+# Taxes
+[[rule]]
+pattern = "DIAN"
+category = "Impuestos"
