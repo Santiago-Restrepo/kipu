@@ -176,12 +176,30 @@ def test_rent_sent_on_from_the_wallet_is_counted_once():
     rows = [
         _flow("rent-out", "lulo", "out", 1900000, 26, "self"), _flow("rent-in", "nequi", "in", 1900000, 26, "self"),
         _flow("landlord", "nequi", "out", 1920000, 27),                 # a little more than what came in
-        _flow("family", "nequi", "out", 1950000, 10),
+        _flow("rent-out-2", "lulo", "out", 1900000, 5, "self", month=3),
+        _flow("rent-in-2", "nequi", "in", 1900000, 5, "self", month=3),
+        _flow("family", "nequi", "out", 1900000, 6, month=3),
     ]
-    rows[3]["category_source"] = "user"                                 # you said who this is: left alone
+    rows[5].update(category="Familia", category_source="user")          # you said who this is: left alone
     rent = untracked.CashExpense("Arriendo", "Vivienda", 180000000, 210000000, via="nequi")
     untracked.apply_cash_expenses(rows, [rent], {"nequi": "nequi"})
     by_key = {r["key"]: r for r in rows}
     assert by_key["landlord"]["category"] == "Vivienda"
     assert by_key["rent-out"]["internal"] == 1
-    assert by_key["family"]["category_source"] == "user"
+    assert (by_key["family"]["category"], by_key["family"]["category_source"]) == ("Familia", "user")
+    assert by_key["rent-out-2"]["internal"] == 1                     # still not counted twice
+
+
+def test_name_rules_match_masked_recipients():
+    from kipu.categories import Rule
+
+    def matches(pattern, counterparty):
+        row = {"kind": "transfer", "direction": "out", "counterparty": counterparty}
+        return Rule(pattern, "Familia", source="user").matches(row, "")
+
+    assert matches("ANA PEREZ", "ANA*** PER*** GOM***")
+    assert matches("ANA GOMEZ", "ANA*** PER*** GOM***")             # words in order, gaps allowed
+    assert not matches("PEREZ ANA", "ANA*** PER*** GOM***")
+    assert not matches("ANA", "ANA*** PER*** GOM***")               # one word is too loose
+    assert not matches("ANA RUIZ", "ANA*** PER*** GOM***")
+    assert not matches("PEDRO GOMEZ", "PAB*** PED*** GOM***")       # the first name must match the first word

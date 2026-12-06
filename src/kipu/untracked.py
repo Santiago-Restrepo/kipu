@@ -75,12 +75,12 @@ def apply_cash_expenses(rows: list[dict], expenses: list[CashExpense], entity_of
     for exp in expenses:
         via_entity = entity_of.get(exp.via) if exp.via else None
         # Where a statement shows the money leaving `via` (an ATM withdrawal, or a transfer to whoever
-        # is paid), that outflow is the expense.
+        # is paid), that outflow is the expense: it takes the expense's category unless you gave it one.
         paid_out = [r for r in live if r["direction"] == "out" and r["entity"] == via_entity and not r["internal"]
-                    and r.get("kind") in ("cash_withdrawal", "transfer") and r.get("category_source") != "user"
-                    and exp.min <= r["amount_minor"] <= exp.max]
+                    and r.get("kind") in ("cash_withdrawal", "transfer") and exp.min <= r["amount_minor"] <= exp.max]
         for w in paid_out:
-            w.update(category=exp.category, category_source="cash_expense", description=exp.name)
+            if w.get("category_source") != "user":
+                w.update(category=exp.category, category_source="cash_expense", description=exp.name)
         for r in live:
             if not (r["direction"] == "out" and r["internal_reason"] == SELF and exp.min <= r["amount_minor"] <= exp.max):
                 continue

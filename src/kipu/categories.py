@@ -44,6 +44,7 @@ class Rule:
         # Short patterns ("UNE", "D1") must be whole words; longer ones may prefix a word ("JETSMART" in "JETSMARTCO").
         end = r"(?![A-Z0-9])" if len(norm) <= 4 else ""
         self._re = re.compile(rf"(?<![A-Z0-9]){re.escape(norm)}{end}") if norm else None
+        self._words = norm.split()
 
     def matches(self, row: dict, counterparty_norm: str) -> bool:
         # Default merchant rules don't apply to transfers: there the counterparty is usually a person.
@@ -53,7 +54,22 @@ class Rule:
             return False
         if self.kind and row["kind"] != self.kind:
             return False
-        return self._re is None or bool(self._re.search(counterparty_norm))
+        if self._re is None or self._re.search(counterparty_norm):
+            return True
+        return "***" in (row.get("counterparty") or "") and self._matches_masked(row["counterparty"])
+
+    def _matches_masked(self, counterparty: str) -> bool:
+        """Statements mask Bre-B recipients ('ANA*** PER*** GOM***'). A name rule of two or more
+        words matches when its words start with the masked prefixes, in order, from the first
+        name on ('ANA PEREZ' or 'ANA GOMEZ', not 'PEREZ GOMEZ')."""
+        prefixes = [normalize_name(w.replace("*", "")) for w in counterparty.split()]
+        if len(self._words) < 2 or not prefixes or not prefixes[0] or not self._words[0].startswith(prefixes[0]):
+            return False
+        i = 1
+        for prefix in prefixes[1:]:
+            if i < len(self._words) and prefix and self._words[i].startswith(prefix):
+                i += 1
+        return i == len(self._words)
 
 
 @cache
