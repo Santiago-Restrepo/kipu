@@ -28,3 +28,7 @@ rx(E, "civica_top_up", kind="purchase", direction="out", account="nequi",
 
 ignore(E, "informational", "informational",
        subject=r"Tarjeta|certificado|acceso a tu Nequi|dispositivo se ha enlazado|remesa")
+
+# somos@notificaciones.nequi.com.co: documents requested from the app (statements are read as PDFs).
+ignore(E, "requested_document", "document requested from the app",
+       subject=r"Solicitud de extracto|Te adjuntamos el reporte|tratamiento de tus datos")

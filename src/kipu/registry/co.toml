@@ -23,7 +23,7 @@ domains = ["nu.com.co", "soynu.com.co"]
 name = "Nequi"
 aliases = ["Nequi"]
 kind = "bank"
-senders = ["notificaciones@nequi.com.co", "somos@nequi.com.co"]
+senders = ["notificaciones@nequi.com.co", "somos@nequi.com.co", "somos@notificaciones.nequi.com.co"]
 domains = ["nequi.com.co"]
 
 [bancolombia]

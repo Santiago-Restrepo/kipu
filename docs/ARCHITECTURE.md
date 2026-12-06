@@ -234,7 +234,9 @@ erDiagram
 5. **Estimated rows.** What never reaches email is estimated rather than ignored: a transfer to yourself the
    size of the rent that ends up as cash (`[[cash_expense]]`) counts as spending, and money that enters an
    `untracked_outflows` wallet and is not seen leaving becomes, when the month closes, one row with
-   `kind = 'untracked'`, category `Gastos sin detalle` (`category_source = 'inferred'`).
+   `kind = 'untracked'`, category `Gastos sin detalle` (`category_source = 'inferred'`). A month a
+   reconciled statement covers needs no estimate, and there the rent is the withdrawal or transfer that
+   paid it, not the transfer that funded the wallet.
 6. **Trips.** A trip is a name and a date range. Inside it, purchases and cash withdrawals are `Viajes` and
    carry `trip`; payments only when no rule claims them; transfers to people never. Things bought outside
    the dates (flights, currency) are attached with `kipu trip include`.
@@ -254,7 +256,7 @@ sequenceDiagram
   Note over T: no statement yet: B gets duplicate_of = A<br/>(same CUS, or same amount and day)
   X->>T: the statement arrives and reconciles → row C, seq 1000+
   Note over T: A gets duplicate_of = C (C inherits A's exact time and kind)<br/>B gets duplicate_of = C
-  Note over T: only live row: C. Its counterparty is the statement's text<br/>and, if it says CLARO, the default rule gives Telecomunicaciones
+  Note over T: only live row: C. Its counterparty is the statement's text, or A's<br/>when the statement cuts or masks it; if it says CLARO, the default rule gives Telecomunicaciones
 ```
 
 Since everything is rebuilt on every `parse`, the live row changes by itself when the statement arrives;

@@ -10,11 +10,11 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
 from kipu.parsing.templates import Tx
-from kipu.parsing.values import BOGOTA, MONTHS, parse_amount
+from kipu.parsing.values import BOGOTA, MONTHS, normalize_name, parse_amount
 
 
 class StatementMismatch(Exception):
@@ -176,6 +176,85 @@ def proteccion_cesantias(text: str, fm: re.Match) -> list[StatementBalance]:
                              detail={"valorizacion": float(parse_amount(amounts[3]))})]
 
 
+# --- Nequi: extracto_cuentaYYYYMM.pdf, requested from the app ---------------------------------
+#
+# Lists every movement, including what Nequi never emails (QR payments, cash withdrawals,
+# Nequi-to-Nequi). Lines read "DD/MM/YYYY <description> $<signed amount> $<balance>"; merchant
+# names are cut at ~30 characters and Bre-B recipients may be masked ("ANA*** PER***").
+
+@statement("nequi", "cuenta", r"^extracto_cuenta(\d{4})(\d{2})\.pdf$")
+def nequi_cuenta(text: str, fm: re.Match) -> list[StatementBalance]:
+    period = _search(r"período de: (\d{4})/(\d{2})/(\d{2}) a (\d{4})/(\d{2})/(\d{2})", text, "period")
+    start = date(int(period[1]), int(period[2]), int(period[3]))
+    end = date(int(period[4]), int(period[5]), int(period[6]))
+    opening = parse_amount(_search(r"Saldo anterior (\$-?[\d.,]+)", text, "opening balance")[1])
+    closing = parse_amount(_search(r"Saldo actual (\$-?[\d.,]+)", text, "closing balance")[1])
+    movements = _nequi_movements(text)
+    net = sum((t.amount if t.direction == "in" else -t.amount) for t in movements)
+    reconciled = abs(opening + net - closing) < Decimal("0.01")
+    detail = {"reconciled": reconciled}
+    if m := re.search(r"Valor de intereses pagados (\$[\d.,]+)", text):
+        detail["intereses_mes"] = float(parse_amount(m[1]))
+    return [StatementBalance("nequi", end, closing, detail=detail, period_start=start,
+                             movements_account="nequi", movements=movements, reconciled=reconciled)]
+
+
+_NEQUI_LINE = re.compile(r"^(\d{2})/(\d{2})/(\d{4}) (.*?) ?(\$-?[\d.,]+) \$-?[\d.,]+$")
+# (description pattern, kind, internal_reason); the counterparty is the first group, if any.
+_NEQUI_KINDS = [
+    (r"(?i)(Reversi[oó]n de .+|REVERSO .+|Dev .+)", "transfer", None),  # paired with what it undoes below
+    (r"PAGO EN QR BRE-B:(.*)", "purchase", None),
+    (r"COMPRA EN (.+)", "purchase", None),
+    (r"Pago en (.+)", "purchase", None),
+    (r"RETIRO EN CAJERO()", "cash_withdrawal", None),
+    (r"(?i)GRAVAMEN AL MOVIMIENTO(?: financiero)?()", "payment", None),  # the 4x1000 tax
+    (r"PAGO FACTURA (.+)", "payment", None),
+    (r"Recarga (C[ií]vica)", "purchase", None),
+    (r"Recarga Nequi (PSE)", "transfer", "self"),
+    (r"Recarga desde (.+)", "transfer", None),   # from your bank: the bank's alias makes it internal
+    (r"Pago de Intereses()", "interest", None),
+    (r"RECIBI POR BRE-B DE:(.*)", "transfer", None),
+    (r"ENVIO CON BRE-B A:(.*)", "transfer", None),
+    (r"(?:Para|De) (.+)", "transfer", None),
+    (r"(.+)", "transfer", None),  # a bare name: a Bre-B send to a key
+]
+_NEQUI_NAMES = {"Cívica": "Cívica - Metro de Medellín", "Civica": "Cívica - Metro de Medellín", "": None}
+_NEQUI_REVERSAL = re.compile(r"(?i)^(?:Reversi[oó]n de (?:pago en |env[ií]o a )?|REVERSO |Dev )")
+
+
+def _nequi_movements(text: str) -> list[Tx]:
+    out: list[Tx] = []
+    for line in text.splitlines():
+        m = _NEQUI_LINE.match(line.strip())
+        if not m:
+            continue
+        when = datetime.combine(date(int(m[3]), int(m[2]), int(m[1])), time(12, 0), BOGOTA)
+        label, signed = m[4], parse_amount(m[5])
+        for pattern, kind, internal in _NEQUI_KINDS:
+            if k := re.fullmatch(pattern, label):
+                name = k[1].strip()
+                break
+        counterparty = _NEQUI_NAMES.get(name, name)
+        if kind == "interest":
+            counterparty = "Nequi"
+        elif kind == "payment" and not name:
+            counterparty = "Gravamen 4x1000"
+        elif kind == "cash_withdrawal":
+            counterparty = "Cajero"
+        out.append(Tx(kind, "in" if signed > 0 else "out", abs(signed), when, account_ref="nequi",
+                      counterparty=counterparty, description=label, internal_reason=internal))
+    # A reversal and the payment it undoes cancel out: neither is income or spending. Refunds
+    # can come weeks later; then the name must agree. One with no match stays as money in.
+    for rev in (t for t in out if _NEQUI_REVERSAL.match(t.description) and t.direction == "in"):
+        target = normalize_name(_NEQUI_REVERSAL.sub("", rev.description))
+        candidates = [t for t in out if t.direction == "out" and t.amount == rev.amount and t.internal_reason is None
+                      and timedelta(0) <= rev.occurred_at - t.occurred_at <= timedelta(days=45)]
+        named = [t for t in candidates if target and normalize_name(t.description).find(target) >= 0]
+        nearby = [t for t in candidates if rev.occurred_at - t.occurred_at <= timedelta(days=3)]
+        undone = (named or nearby or [None])[0]
+        if undone:
+            rev.internal_reason = undone.internal_reason = "reversed"
+    return out
 
 
 # --- Bancolombia: Extracto_<n>_YYYYMM_<PRODUCT>_<last4>.pdf ----------------------------------
@@ -205,6 +284,6 @@ skip("lulo", "loan", r"^loan_account-|paz_y_salvo", "Lulo crédito (closed): not
 
 # Certificates, cost reports, terms and conditions: known documents without a balance.
 _NOT_STATEMENTS = (r"certificad|reporte|costos|t[ée]rminos|condiciones|pol[ií]tica|reglamento|"
-                   r"activos digitales|COMISIONES|^\d{4}_\d+\.pdf$")
+                   r"activos digitales|COMISIONES|^\d{4}_\d+\.pdf$|^retencion_fuente_|^costos_totales")
 for _entity in ("lulo", "nu", "nequi", "lulox", "hapi", "pse", "proteccion", "bancolombia"):
     skip(_entity, "document", _NOT_STATEMENTS, "document without a balance")

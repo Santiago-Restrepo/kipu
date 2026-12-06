@@ -27,8 +27,9 @@ REIMBURSEMENTS = "Reembolsos"
 # Shown alongside totals so a reader (human or LLM) knows what email cannot see.
 BLIND_SPOTS = [
     "Nu: debit-card purchases and Bre-B sends are not emailed; they appear when the monthly statement arrives, so the current month is incomplete for Nu.",
-    "Nequi: QR, cash and Nequi-to-Nequi payments are not emailed; each closed month they appear as one "
-    "estimated 'Gastos sin detalle' row, and the current month is incomplete until it closes.",
+    "Nequi: QR, cash and Nequi-to-Nequi payments are not emailed; they appear in detail once the month's "
+    "statement (requested from the Nequi app) arrives. Until then each closed month shows one estimated "
+    "'Gastos sin detalle' row, and the current month is incomplete.",
     "Amounts are COP. Money friends pay you back only nets out once categorized as 'Reembolsos'.",
 ]
 

@@ -87,7 +87,7 @@ Transfers between your own accounts are excluded by default; each summary lists 
 ## How the ledger is built
 
 Every `sync`/`parse` rebuilds derived data from the stored mail: emails and PDF statements become transactions;
-inside a period covered by a statement that reconciles (Nu), the statement is the record and replaces the emails;
+inside a period covered by a statement that reconciles (Nu, Nequi), the statement is the record and replaces the emails;
 PSE confirmations are deduplicated against the bank's email; then categories are applied
 (your rules, then Claude's, then the defaults in `src/kipu/registry/co_categories.toml`).
 
@@ -98,6 +98,8 @@ and netted out of spending.
 
 Money that leaves without an email: mark the wallet `untracked_outflows = true` (its monthly remainder becomes
 estimated spending) and declare cash payments funded by transfers to yourself as `[[cash_expense]]`.
+Nequi statements fill that gap: request them in the app (they arrive by email from
+`somos@notificaciones.nequi.com.co`); a month with a statement shows every movement instead of the estimate.
 
 ## Daily sync
 

@@ -68,6 +68,8 @@ class InternalRules:
             return tx.internal_reason
         if tx.kind not in _MOVEMENT_KINDS or not tx.counterparty:
             return None
+        if self._masked_owner(tx.counterparty):
+            return "self"
         name = normalize_name(tx.counterparty)
         # "ANA PEREZ" matches owner "ANA PEREZ GOMEZ"; a lone first name does not.
         if len(name.split()) >= 2 and any(
@@ -82,6 +84,17 @@ class InternalRules:
                 if tx.direction in directions and pattern.search(name):
                     return reason
         return None
+
+    def _masked_owner(self, counterparty: str) -> bool:
+        """'ANA*** PER*** GOM***' (a Bre-B recipient as statements mask it) is you when every
+        word is the start of the matching word of your full name."""
+        if "***" not in counterparty:
+            return False
+        prefixes = [normalize_name(w.replace("*", "")) for w in counterparty.split()]
+        return len(prefixes) >= 2 and any(
+            len(o.split()) == len(prefixes) and all(w.startswith(p) for w, p in zip(o.split(), prefixes))
+            for o in self.owner
+        )
 
 
 def _dedupe_pse(rows: list[dict]) -> int:

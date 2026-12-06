@@ -19,7 +19,8 @@ type = "savings"
 refs = ["nequi"]
 track_flows = true
 untracked_outflows = true   # QR, cash and Nequi-to-Nequi aren't emailed: each closed month, what entered
-                            # and wasn't seen leaving becomes one estimated "Gastos sin detalle" row
+                            # and wasn't seen leaving becomes one estimated "Gastos sin detalle" row,
+                            # until the month's statement (requested from the app) lists every movement
 
 [[account]]
 id = "nu"
