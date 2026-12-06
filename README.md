@@ -51,6 +51,7 @@ Data lives in `~/.kipu/` (override with `KIPU_HOME`).
 | `kipu tx [--month YYYY-MM] [--last N] [--search X] [--internal]` | Lists transactions |
 | `kipu spending [--month] [--by category\|counterparty\|kind\|entity\|account\|month] [--direction in]` | Where money went (or came from), net of reimbursements |
 | `kipu cashflow` | Income / spending / reimbursed / net per month |
+| `kipu compare [YYYY-MM] [--months 6]` | A month against the average of the previous ones: savings rate, categories that moved, new and rising charges |
 | `kipu categories` | The category taxonomy |
 | `kipu categorize [--last 365]` | Biggest uncategorized counterparties |
 | `kipu rule add <pattern> <category> [--direction in\|out] [--kind K]` / `rule list` / `rule rm <id>` | Your categorization rules (apply to past and future) |
@@ -74,7 +75,11 @@ claude mcp add kipu --scope user -- kipu mcp
 
 Tools: `get_net_worth`, `get_balance_history`, `record_balance`, `list_transactions`, `spending_summary`,
 `monthly_cashflow`, `data_status`, `list_categories`, `list_uncategorized`, `add_category_rule`,
-`list_category_rules`, `remove_category_rule`, `list_trips`, `add_trip`, `sync_now`. Ask Claude to "categorize my uncategorized spending":
+`list_category_rules`, `remove_category_rule`, `list_trips`, `add_trip`, `add_to_trip`, `compare_month`, `sync_now`.
+
+**Monthly review:** pick the `monthly_review` prompt (or ask for "my monthly review"). Claude syncs, compares the
+last closed month with the previous six, points out what stood out, clears uncategorized spending with you and
+checks net worth. Ask Claude to "categorize my uncategorized spending":
 it classifies businesses itself and asks you about people. With the Hapi connector also enabled, Claude records the
 portfolio value into Kipu (`record_balance`) before answering net-worth questions.
 Transfers between your own accounts are excluded by default; each summary lists the blind spots email cannot see.

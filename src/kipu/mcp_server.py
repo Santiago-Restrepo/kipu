@@ -36,6 +36,8 @@ emails (Lulo Bank, Nequi, Nu, Bancolombia, PSE). Amounts are COP.
   of spending. Rules apply to past and future transactions. Trips (`add_trip`) turn a date range's
   purchases into "Viajes" and answer "how much did the trip cost" (`list_trips`).
 - Call `sync_now` if the user asks about something very recent.
+- Monthly review: the `monthly_review` prompt walks through a closed month; `compare_month`
+  compares any month with the average of the months before it.
 """
 
 server = MCPServer(name="kipu", instructions=INSTRUCTIONS)
@@ -254,6 +256,45 @@ def add_to_trip(trip: str, search: str, on: str) -> dict:
     search: text in the counterparty (e.g. "AVIANCA"); on: the transaction's day, YYYY-MM-DD."""
     with _db() as db:
         return categories.add_to_trip(db, trip, search, on)
+
+
+@tool
+def compare_month(month: str | None = None, months: int = 6) -> dict:
+    """One month against the average of the `months` before it (default: last closed month vs the 6 before).
+
+    Returns cashflow and savings rate (month vs average), spending per category with its change, new
+    counterparties, and recurring ones that cost more than usual. Internal transfers excluded. Use it to
+    answer "what was unusual this month".
+    """
+    with _db() as db:
+        return queries.compare_month(db, month or queries.last_closed_month(), min(max(months, 1), 24))
+
+
+REVIEW = """\
+Run my monthly money review for {month}. Follow these steps in order, briefly, and answer in my language.
+
+1. Catch up: call `sync_now`. If the Hapi connector is available, read the portfolio value and store it
+   with `record_balance("hapi", value)`.
+2. Cashflow: call `compare_month(month="{month}")`. Tell me income, spending (net of reimbursements), net
+   and savings rate, each against the average of the previous months. If `complete` is false, say the
+   month is not over yet.
+3. What stood out: from the same result, the 3-5 categories that moved the most (in money, not only %),
+   new counterparties worth a look, and recurring charges that went up (subscriptions, bills). Explain
+   likely causes with `list_transactions` when it helps (a trip, a one-off purchase). Do not lecture.
+4. Loose ends: `list_uncategorized(month="{month}")`. Classify businesses yourself with
+   `add_category_rule`; ask me who people are. Mention blind spots that matter for this month.
+5. Net worth: `get_net_worth`. Total, what changed since last month (`get_balance_history` for accounts
+   that moved a lot), and any stale or unknown account I should update.
+
+Close with three lines: the month in one sentence, the one thing worth watching, and anything I need to do.
+"""
+
+
+@server.prompt(title="Monthly review", description="Walk through a closed month: cashflow, what was unusual, "
+               "loose ends and net worth.")
+def monthly_review(month: str | None = None) -> str:
+    """month: YYYY-MM; default the last closed month."""
+    return REVIEW.format(month=month or queries.last_closed_month())
 
 
 @tool

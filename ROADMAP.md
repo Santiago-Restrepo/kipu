@@ -9,6 +9,7 @@ Kipu grows in short phases, each usable on its own.
 | 2. Net worth | Balances from PDF statements, manual entry and Claude connectors (Hapi); USD/COP rate; per-account confidence | done |
 | 3. Intelligence | Mirror debits, categories (rules + Claude), reimbursements, receivables, cash expenses, trips | done |
 | 4. For others | Cross-platform secrets, guided `kipu init`, `uv tool install`, CI on macOS/Linux/Windows | in progress |
+| Monthly review | `monthly_review` MCP prompt and `compare_month` / `kipu compare`: a closed month against the average of the previous ones | done |
 | 4c. Onboarding | Claude interviews a new user over MCP and drafts `accounts.toml` (receivables, cash, wallets) | next |
 | 4d. More banks | An "add a bank" workflow for contributors, written while adding the next real bank | next |
 

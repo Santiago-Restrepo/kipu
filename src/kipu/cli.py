@@ -328,6 +328,43 @@ def cashflow(months: int = typer.Option(12, help="How many months back.")) -> No
     console.print(table)
 
 
+@app.command()
+def compare(
+    month: str = typer.Argument(None, help="YYYY-MM. Defaults to the last closed month."),
+    months: int = typer.Option(6, help="How many previous months make the average."),
+) -> None:
+    """A month against the average of the months before it: what was unusual."""
+    db = store.connect(config.db_path())
+    try:
+        r = queries.compare_month(db, month or queries.last_closed_month(), months)
+    except ValueError as e:
+        _fail(str(e))
+    cf, avg = r["cashflow"]["this_month"], r["cashflow"]["average"]
+    base = f"{r['baseline_months'][0]}..{r['baseline_months'][-1]}"
+    table = Table(title=f"{r['month']} vs average of {base}" + ("" if r["complete"] else " (month not over)"))
+    for col in ("", r["month"], "Average", "Change"):
+        table.add_column(col, justify="right")
+    for label, key in (("Income", "in"), ("Spending", "out"), ("Net", "net")):
+        table.add_row(label, _cop(cf[key]), _cop(avg[key]), _cop(cf[key] - avg[key]))
+    pct = lambda x: f"{x:.0%}" if x is not None else "-"
+    table.add_row("Savings rate", pct(cf["savings_rate"]), pct(avg["savings_rate"]), "")
+    console.print(table)
+
+    table = Table(title="Spending by category, biggest changes first")
+    for col in ("Category", r["month"], "Average", "Change", "%"):
+        table.add_column(col, justify="right" if col != "Category" else "left")
+    for c in r["categories"][:15]:
+        change = f"[red]{_cop(c['change'])}[/red]" if c["change"] > 0 else f"[green]{_cop(c['change'])}[/green]"
+        table.add_row(c["category"], _cop(c["this_month"]), _cop(c["average"]), change, pct(c["change_pct"]))
+    console.print(table)
+    if r["recurring_up"]:
+        console.print("Recurring, higher than usual: " + "; ".join(
+            f"{c['counterparty']} {_cop(c['this_month'])} (usual {_cop(c['usual'])})" for c in r["recurring_up"]))
+    if r["new_counterparties"]:
+        console.print("New this month: " + "; ".join(
+            f"{c['counterparty']} {_cop(c['this_month'])}" for c in r["new_counterparties"][:8]))
+
+
 balance_app = typer.Typer(help="Record and inspect account balances.", no_args_is_help=True)
 app.add_typer(balance_app, name="balance")
 

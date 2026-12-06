@@ -61,3 +61,58 @@ def test_accounts_example_ships_with_the_package():
 
     text = (files("kipu") / "accounts.example.toml").read_text()
     assert "[[account]]" in text and "receivable" in text
+
+
+def _rows(db, rows):
+    """rows: (day YYYY-MM-DD, direction, amount COP, category, counterparty)"""
+    for i, (day, direction, amount, category, counterparty) in enumerate(rows):
+        db.execute("INSERT INTO raw_messages (gm_msgid, from_addr, subject, size, raw, fetched_at) "
+                   "VALUES (?, 'x@y', 's', 1, x'00', 'now')", (f"m{i}",))
+        db.execute(
+            """INSERT INTO transactions (gm_msgid, entity, template, occurred_at, occurred_on, direction,
+                                         amount_minor, fee_minor, kind, category, counterparty)
+               VALUES (?, 'nu', 't', ?, ?, ?, ?, 0, 'purchase', ?, ?)""",
+            (f"m{i}", f"{day}T10:00:00-05:00", day, direction, amount * 100, category, counterparty),
+        )
+
+
+def test_compare_month_against_previous_average(tmp_path):
+    from kipu import queries, store
+
+    db = store.connect(tmp_path / "k.db")
+    rows = [("2026-06-15", "out", 999999, "Mercado", "PARTIAL MONTH")]   # data starts mid-June: left out
+    for m in ("07", "08", "09", "10"):
+        rows += [(f"2026-{m}-01", "in", 4000000, "Salario", "ACME SAS"),
+                 (f"2026-{m}-05", "out", 400000, "Mercado", "EXITO"),
+                 (f"2026-{m}-07", "out", 40000, "Suscripciones", "STREAMFLIX")]
+    rows += [("2026-07-20", "out", 200000, "Restaurantes y cafés", "EURO MURANO")]
+    rows += [("2026-11-01", "in", 4000000, "Salario", "ACME SAS"),
+             ("2026-11-05", "out", 600000, "Mercado", "EXITO"),
+             ("2026-11-07", "out", 70000, "Suscripciones", "STREAMFLIX"),
+             ("2026-11-09", "out", 300000, "Tecnología", "TIENDA NUEVA")]
+    _rows(db, rows)
+
+    r = queries.compare_month(db, "2026-11", months=6)
+    assert r["baseline_months"] == ["2026-07", "2026-08", "2026-09", "2026-10"]
+    assert r["cashflow"]["this_month"]["out"] == 970000
+    assert r["cashflow"]["average"]["out"] == 490000          # (4 * 440000 + 200000) / 4
+    assert r["cashflow"]["this_month"]["savings_rate"] == round(3030000 / 4000000, 4)
+
+    cats = {c["category"]: c for c in r["categories"]}
+    assert [c["category"] for c in r["categories"]][:2] == ["Tecnología", "Mercado"]   # biggest change first
+    assert (cats["Mercado"]["average"], cats["Mercado"]["change"], cats["Mercado"]["change_pct"]) == (400000, 200000, 0.5)
+    assert cats["Tecnología"]["change_pct"] is None                                    # new category
+    assert cats["Restaurantes y cafés"] == {"category": "Restaurantes y cafés", "this_month": 0, "average": 50000,
+                                            "change": -50000, "change_pct": -1.0, "months_with_spending": 1}
+    assert r["new_counterparties"] == [{"counterparty": "TIENDA NUEVA", "this_month": 300000}]
+    assert [c["counterparty"] for c in r["recurring_up"]] == ["EXITO", "STREAMFLIX"]
+
+
+def test_compare_month_needs_history(tmp_path):
+    from kipu import queries, store
+
+    db = store.connect(tmp_path / "k.db")
+    _rows(db, [("2026-11-01", "out", 1000, "Mercado", "EXITO")])
+    with pytest.raises(ValueError, match="No complete month"):
+        queries.compare_month(db, "2026-11")
+    assert queries.last_closed_month(__import__("datetime").date(2026, 1, 15)) == "2025-12"

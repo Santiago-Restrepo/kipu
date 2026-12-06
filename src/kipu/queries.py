@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import sqlite3
 from calendar import monthrange
+from collections import defaultdict
 from datetime import date
 
 GROUPS = {
@@ -216,3 +217,104 @@ def coverage(db: sqlite3.Connection) -> dict:
         )
     }
     return {"emails": status, "last_sync": last_sync, "latest_transaction_by_entity": latest}
+
+
+def _shift(month: str, n: int) -> str:
+    y, m = (int(x) for x in month.split("-"))
+    total = y * 12 + (m - 1) + n
+    return f"{total // 12:04d}-{total % 12 + 1:02d}"
+
+
+def last_closed_month(today: date | None = None) -> str:
+    return _shift((today or date.today()).strftime("%Y-%m"), -1)
+
+
+def compare_month(db: sqlite3.Connection, month: str, months: int = 6) -> dict:
+    """One month against the average of the months before it: cashflow, spending by category,
+    new counterparties and recurring ones that cost more than usual. Internal movements excluded.
+
+    Baseline months before the first complete month of data are left out; a month with no
+    spending in a category counts as zero for that category's average.
+    """
+    if months < 1:
+        raise ValueError("months must be at least 1")
+    first = db.execute("SELECT MIN(occurred_on) FROM transactions WHERE duplicate_of IS NULL").fetchone()[0]
+    if not first:
+        raise ValueError("No transactions yet: run a sync first.")
+    first_full = first[:7] if first.endswith("-01") else _shift(first[:7], 1)
+    baseline = [m for m in (_shift(month, -i) for i in range(months, 0, -1)) if m >= first_full]
+    if not baseline:
+        raise ValueError(f"No complete month of data before {month} to compare with.")
+    n = len(baseline)
+    start, end = period(baseline[0])[0], period(month)[1]
+
+    flows = {r["month"]: r for r in cashflow(db, start=start, end=end)}
+    zero = {"in": 0.0, "out": 0.0, "reimbursed": 0.0, "net": 0.0}
+    this = {k: flows.get(month, zero)[k] for k in zero}
+    avg = {k: round(sum(flows.get(m, zero)[k] for m in baseline) / n, 2) for k in zero}
+
+    def rate(f):
+        return round(f["net"] / f["in"], 4) if f["in"] > 0 else None
+
+    where, args = _where(start, end, direction="out")
+    by = defaultdict(lambda: defaultdict(int))     # category -> month -> cents
+    cp = defaultdict(lambda: defaultdict(int))     # counterparty -> month -> cents
+    names: dict[str, str] = {}
+    for r in db.execute(
+        f"SELECT substr(occurred_on, 1, 7) m, COALESCE(category, 'Sin categoría') c, counterparty, "
+        f"amount_minor + fee_minor a FROM transactions WHERE {where}",
+        args,
+    ):
+        by[r["c"]][r["m"]] += r["a"]
+        if r["counterparty"]:
+            key = r["counterparty"].upper()
+            names.setdefault(key, r["counterparty"])
+            cp[key][r["m"]] += r["a"]
+
+    categories_out = []
+    for cat, per in by.items():
+        cur = per.get(month, 0) / 100
+        base = sum(per.get(m, 0) for m in baseline) / n / 100
+        if not cur and not base:
+            continue
+        categories_out.append({
+            "category": cat, "this_month": cur, "average": round(base, 2), "change": round(cur - base, 2),
+            "change_pct": round((cur - base) / base, 4) if base else None,
+            "months_with_spending": sum(1 for m in baseline if per.get(m)),
+        })
+    categories_out.sort(key=lambda c: -abs(c["change"]))
+
+    new_cps, rising = [], []
+    for key, per in cp.items():
+        cur = per.get(month, 0) / 100
+        if not cur:
+            continue
+        seen = [m for m in baseline if per.get(m)]
+        if not seen:
+            new_cps.append({"counterparty": names[key], "this_month": cur})
+            continue
+        base = sum(per[m] for m in seen) / len(seen) / 100   # average of the months it appeared
+        if len(seen) * 2 >= n and cur > base * 1.25 and cur - base >= 20_000:
+            rising.append({"counterparty": names[key], "this_month": cur, "usual": round(base, 2),
+                           "months_seen": len(seen)})
+    new_cps.sort(key=lambda c: -c["this_month"])
+    rising.sort(key=lambda c: c["usual"] - c["this_month"])
+
+    today = date.today().isoformat()
+    return {
+        "month": month,
+        "complete": period(month)[1] < today,
+        "baseline_months": baseline,
+        "currency": "COP",
+        "cashflow": {"this_month": {**this, "savings_rate": rate(this)},
+                     "average": {**avg, "savings_rate": rate(avg)}},
+        "categories": categories_out,
+        "new_counterparties": new_cps[:10],
+        "recurring_up": rising[:10],
+        "notes": [
+            "Spending by category is gross; 'cashflow.out' is net of reimbursements.",
+            "Averages count a month without spending in a category as zero.",
+            "Recurring counterparties: seen in at least half the baseline months; 'usual' averages those months.",
+        ],
+        "blind_spots": BLIND_SPOTS,
+    }
