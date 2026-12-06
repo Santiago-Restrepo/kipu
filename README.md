@@ -98,7 +98,7 @@ estimated spending) and declare cash payments funded by transfers to yourself as
 
 Run `kipu sync` once a day; logs are up to you. Use the full path from `which kipu` (`where kipu` on Windows).
 
-- **macOS**: save as `~/Library/LaunchAgents/com.kipu.sync.plist`, then
+- **macOS** (runs at 7:00 and at login, since launchd skips runs missed while the Mac was off): save as `~/Library/LaunchAgents/com.kipu.sync.plist`, then
   `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.kipu.sync.plist`:
   ```xml
   <?xml version="1.0" encoding="UTF-8"?>
@@ -107,6 +107,7 @@ Run `kipu sync` once a day; logs are up to you. Use the full path from `which ki
     <key>Label</key><string>com.kipu.sync</string>
     <key>ProgramArguments</key><array><string>/Users/YOU/.local/bin/kipu</string><string>sync</string></array>
     <key>StartCalendarInterval</key><dict><key>Hour</key><integer>7</integer><key>Minute</key><integer>0</integer></dict>
+    <key>RunAtLoad</key><true/>
     <key>StandardOutPath</key><string>/Users/YOU/.kipu/sync.log</string>
     <key>StandardErrorPath</key><string>/Users/YOU/.kipu/sync.log</string>
   </dict></plist>
