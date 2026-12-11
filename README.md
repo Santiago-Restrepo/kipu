@@ -128,12 +128,12 @@ Run `kipu sync` once a day; logs are up to you. Use the full path from `which ki
 Clone the repo and run it with `uv run kipu ...`. Run `kipu discover`, find the bank's transactional sender, add it to
 `senders` in `src/kipu/registry/co.toml`, then `kipu sync`. Write templates for its emails in
 `src/kipu/parsing/co/<bank>.py` and use `kipu unparsed` to see what is left. The full steps, and the rule that test
-fixtures never contain real data, are in [CLAUDE.md](CLAUDE.md).
+fixtures never contain real data, are in [AGENTS.md](AGENTS.md).
 
 ## Development
 
 How it works inside: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Conventions for contributors
-(and for Claude): [CLAUDE.md](CLAUDE.md).
+(and for coding agents): [AGENTS.md](AGENTS.md).
 
 
 ```sh
