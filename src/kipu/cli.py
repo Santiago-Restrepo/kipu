@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -107,9 +108,23 @@ def init(
             console.print(f"[green]Connected[/green] to {gmail.all_mail} ({gmail.total:,} messages).")
     except ImapError as e:
         _fail(str(e))
-    console.print(
-        "Next: `kipu sync` (downloads a year of bank mail), then declare your accounts in "
-        f"{accounts_mod.path()} (start from {example.name})."
+    console.print(_next_steps(example.name), markup=False, highlight=False, soft_wrap=True)
+
+
+def _next_steps(example_name: str) -> str:
+    """What to do after `kipu init`. Kipu is meant to be used through an AI assistant over MCP."""
+    kipu = shutil.which("kipu") or "kipu"
+    return (
+        "\nNext:\n"
+        "  1. kipu sync    downloads a year of bank mail and builds the ledger.\n"
+        "  2. Connect your AI assistant. Kipu is meant to be used by asking it questions:\n"
+        "       Claude Code:     claude mcp add kipu --scope user -- kipu mcp\n"
+        "       Antigravity:     agy mcp add kipu kipu mcp\n"
+        f"       Claude Desktop or any other MCP client: command {kipu}, argument mcp\n"
+        '  3. Ask it: "what did I spend last month?", "categorize my uncategorized spending",\n'
+        '     "do my monthly review", "what is my net worth?"\n'
+        f"Accounts the mail cannot see (cash, money people owe you): {accounts_mod.path()}"
+        f" (start from {example_name}).\n"
     )
 
 

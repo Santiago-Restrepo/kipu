@@ -116,3 +116,13 @@ def test_compare_month_needs_history(tmp_path):
     with pytest.raises(ValueError, match="No complete month"):
         queries.compare_month(db, "2026-11")
     assert queries.last_closed_month(__import__("datetime").date(2026, 1, 15)) == "2025-12"
+
+
+def test_init_points_to_ai_assistants(tmp_path, monkeypatch):
+    from kipu import cli
+
+    monkeypatch.setenv("KIPU_HOME", str(tmp_path))
+    text = cli._next_steps("accounts.example.toml")
+    assert "claude mcp add kipu --scope user -- kipu mcp" in text
+    assert "agy mcp add kipu kipu mcp" in text
+    assert "argument mcp" in text and "accounts.example.toml" in text
